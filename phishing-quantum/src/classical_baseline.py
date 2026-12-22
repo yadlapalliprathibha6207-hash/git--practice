@@ -10,38 +10,20 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import MinMaxScaler
 from sklearn.svm import SVC
-from ucimlrepo import fetch_ucirepo
+from comparison_data import SAMPLE_SIZE, load_comparison_data
 
 
 RANDOM_STATE = 42
 N_SPLITS = 5
-SELECTED_FEATURES = [
-    "url_length",
-    "having_at_symbol",
-    "prefix_suffix",
-    "sslfinal_state",
-]
-
-
-def load_selected_data():
-    dataset = fetch_ucirepo(id=327)
-
-    X = dataset.data.features[SELECTED_FEATURES].copy()
-    original_y = dataset.data.targets.iloc[:, 0].copy()
-
-    # UCI encodes legitimate as 1 and phishing as -1.
-    # Convert to the standard binary convention: phishing = 1, legitimate = 0.
-    y = (original_y == -1).astype(int)
-
-    return X, y
 
 
 def evaluate():
-    X, y = load_selected_data()
+    X, y = load_comparison_data()
 
-    print("Selected features:", SELECTED_FEATURES)
+    print("Comparison sample rows:", len(X))
+    print("Selected features:", list(X.columns))
     print("Class counts (0=legitimate, 1=phishing):")
     print(y.value_counts().sort_index())
 
@@ -60,7 +42,7 @@ def evaluate():
         y_test = y.iloc[test_indices]
 
         model = make_pipeline(
-            StandardScaler(),
+            MinMaxScaler(feature_range=(0, 3.141592653589793)),
             SVC(kernel="rbf", C=1.0, gamma="scale"),
         )
 
@@ -102,8 +84,8 @@ def evaluate():
     output_folder = project_folder / "outputs"
     output_folder.mkdir(exist_ok=True)
 
-    results.to_csv(output_folder / "classical_fold_results.csv", index=False)
-    summary.to_csv(output_folder / "classical_summary.csv")
+    results.to_csv(output_folder / f"classical_{SAMPLE_SIZE}_fold_results.csv", index=False)
+    summary.to_csv(output_folder / f"classical_{SAMPLE_SIZE}_summary.csv")
 
     print("\nResults saved in:", output_folder)
 
